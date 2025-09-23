@@ -40,28 +40,16 @@ public class TracingPublisher
             Message = JsonSerializer.Serialize(order),
             MessageAttributes = new Dictionary<string, MessageAttributeValue>
             {
-                ["TraceId"] = new MessageAttributeValue
-                {
-                    DataType = "String",
-                    StringValue = traceId
-                },
-                ["ServiceName"] = new MessageAttributeValue
-                {
-                    DataType = "String", 
-                    StringValue = "OrderService"
-                },
-                ["Timestamp"] = new MessageAttributeValue
-                {
-                    DataType = "String",
-                    StringValue = DateTimeOffset.UtcNow.ToString("O")
-                }
+                ["TraceId"] = new MessageAttributeValue { DataType = "String", StringValue = traceId },
+                ["ServiceName"] = new MessageAttributeValue { DataType = "String", StringValue = "OrderService" },
+                ["Timestamp"] = new MessageAttributeValue { DataType = "String", StringValue = DateTimeOffset.UtcNow.ToString("O") }
             }
         };
 
         Console.WriteLine($"Publishing order {order.OrderId} with trace ID: {traceId}");
-        
+
         var response = await _snsClient.PublishAsync(publishRequest);
-        
+
         Console.WriteLine($"Message published with ID: {response.MessageId}");
     }
 }
@@ -85,7 +73,7 @@ public class TracingConsumer
 
         // Deserialize the order
         var order = JsonSerializer.Deserialize<OrderCreatedEvent>(messageBody);
-        
+
         // Process the order with tracing context
         await ProcessOrderAsync(order!, traceId);
     }
@@ -97,17 +85,17 @@ public class TracingConsumer
     {
         // In a real scenario, you would use a tracing library like OpenTelemetry
         // to create spans and track the processing across services
-        
+
         using var activity = System.Diagnostics.Activity.Current;
         activity?.SetTag("trace.id", traceId);
         activity?.SetTag("order.id", order.OrderId.ToString());
         activity?.SetTag("order.total", order.Total.ToString());
 
         Console.WriteLine($"[{traceId}] Starting order processing for {order.OrderId}");
-        
+
         // Simulate processing time
         await Task.Delay(500);
-        
+
         Console.WriteLine($"[{traceId}] Completed order processing for {order.OrderId}");
     }
 }
